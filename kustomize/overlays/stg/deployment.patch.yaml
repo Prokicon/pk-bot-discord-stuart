@@ -24,6 +24,6 @@ spec:
           imagePullPolicy: Always
           env:
             - name: APP_ENV
-              value: staging
+              value: production
             - name: STUART_API_BASE_URL
               value: http://pk-bkd-ms-api-stuart.stuart.svc.cluster.local/
