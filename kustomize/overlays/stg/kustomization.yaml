@@ -9,8 +9,8 @@ namespace: stuart
 
 labels:
   - pairs:
-      environment: stg
-      app.kubernetes.io/environment: stg
+      environment: prod
+      app.kubernetes.io/environment: prod
 
 patches:
   - path: deployment.patch.yaml
