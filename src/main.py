@@ -2,6 +2,7 @@ import discord
 from modules.shared.services import CommandRegistrationService
 from modules.shared.services.health_check_server import start_health_check_server
 from modules.shared.settings.settings import Settings
+from modules.shared.services.tracing import TracingService
 from container import container
 
 
@@ -44,5 +45,6 @@ intents.voice_states = True
 
 client = StuartBot(intents=intents)
 settings = Settings()
+TracingService(settings=settings).setup()
 start_health_check_server(port=settings.PORT)
 client.run(settings.BOT_TOKEN)
