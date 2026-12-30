@@ -67,6 +67,16 @@ class CreateMemeApplicationService(ApplicationService):
             return
 
         image_bytes = await self.__image_service.download_image(attachment.url)
+        image_type = DiscordUtils.sniff_image_type(image_bytes)
+        if image_type is None:
+            await interaction.followup.send(
+                "Essa não é uma imagem válida 😂 Manda uma em JPG ou PNG aí!",
+                ephemeral=True,
+            )
+            return
+
+        filename = DiscordUtils.filename_for_image_type(attachment.filename, image_type)
+        content_type = DiscordUtils.content_type_for_image_type(image_type)
         await message.delete()
         pending_id = str(uuid.uuid4())
         self.register_pending(
@@ -76,8 +86,8 @@ class CreateMemeApplicationService(ApplicationService):
                 "description": description,
                 "user_id": interaction.user.id,
                 "url": attachment.url,
-                "filename": attachment.filename,
-                "content_type": attachment.content_type,
+                "filename": filename,
+                "content_type": content_type,
                 "user_message_id": message.id,
                 "image_bytes": image_bytes,
             },
@@ -86,7 +96,7 @@ class CreateMemeApplicationService(ApplicationService):
         embed = self.build_preview_embed(
             title=title,
             description=description,
-            attachment_filename=attachment.filename,
+            attachment_filename=filename,
         )
         view = DiscordUtils.build_view(
             buttons=[
@@ -102,7 +112,7 @@ class CreateMemeApplicationService(ApplicationService):
                 ),
             ],
         )
-        file = discord.File(fp=io.BytesIO(image_bytes), filename=attachment.filename)
+        file = discord.File(fp=io.BytesIO(image_bytes), filename=filename)
         await interaction.followup.send(
             embed=embed, view=view, file=file, ephemeral=False
         )

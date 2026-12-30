@@ -2,8 +2,18 @@ import discord
 
 
 class DiscordUtils:
-    VALID_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
-    VALID_CONTENT_TYPES = ("image/jpeg", "image/png", "image/jpg")
+    PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+    JPEG_SIGNATURE = b"\xff\xd8\xff"
+    EXTENSION_BY_IMAGE_TYPE = {
+        "png": ".png",
+        "jpeg": ".jpg",
+        "webp": ".webp",
+    }
+    CONTENT_TYPE_BY_IMAGE_TYPE = {
+        "png": "image/png",
+        "jpeg": "image/jpeg",
+        "webp": "image/webp",
+    }
 
     @staticmethod
     def is_button_from_interaction_user(
@@ -30,31 +40,37 @@ class DiscordUtils:
     def get_image_attachment(message: discord.Message) -> discord.Attachment | None:
         if not message.attachments:
             return None
-        if not DiscordUtils.is_valid_image_attachment(message.attachments[0]):
-            return None
         return message.attachments[0]
 
     @staticmethod
-    def is_valid_image_attachment(attachment: discord.Attachment) -> bool:
-        if not attachment.filename:
-            return False
-        ext_idx = attachment.filename.lower().rfind(".")
-
-        if ext_idx == -1:
-            return False
-
+    def sniff_image_type(image_bytes: bytes) -> str | None:
+        if not image_bytes:
+            return None
+        if image_bytes.startswith(DiscordUtils.PNG_SIGNATURE):
+            return "png"
+        if image_bytes.startswith(DiscordUtils.JPEG_SIGNATURE):
+            return "jpeg"
         if (
-            attachment.filename[ext_idx:].lower()
-            not in DiscordUtils.VALID_IMAGE_EXTENSIONS
+            len(image_bytes) >= 12
+            and image_bytes[:4] == b"RIFF"
+            and image_bytes[8:12] == b"WEBP"
         ):
-            return False
+            return "webp"
+        return None
 
-        if (
-            attachment.content_type
-            and attachment.content_type.lower() not in DiscordUtils.VALID_CONTENT_TYPES
-        ):
-            return False
-        return True
+    @staticmethod
+    def filename_for_image_type(filename: str | None, image_type: str) -> str:
+        extension = DiscordUtils.EXTENSION_BY_IMAGE_TYPE[image_type]
+        if not filename:
+            return f"meme{extension}"
+        base_name = filename.rsplit(".", 1)[0] if "." in filename else filename
+        if not base_name:
+            base_name = "meme"
+        return f"{base_name}{extension}"
+
+    @staticmethod
+    def content_type_for_image_type(image_type: str) -> str:
+        return DiscordUtils.CONTENT_TYPE_BY_IMAGE_TYPE[image_type]
 
     @staticmethod
     def build_view(
